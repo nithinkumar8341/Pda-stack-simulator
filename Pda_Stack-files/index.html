@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDA Stack Simulator - Balanced Parentheses Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a0a, #1a1a2e);
+            color: #00ffff;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            color: #00ff88;
+            text-shadow: 0 0 5px #00ff88;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px #00ffff; }
+            to { text-shadow: 0 0 20px #00ffff, 0 0 30px #00ffff; }
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 255, 255, 0.1);
+        }
+
+        .left-panel {
+            width: 25%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .center-panel {
+            width: 50%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .right-panel {
+            width: 25%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .input-section label {
+            font-weight: bold;
+            color: #00ff88;
+        }
+
+        .input-section input {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00ffff;
+            border-radius: 5px;
+            padding: 10px;
+            color: #00ffff;
+            font-size: 1.1em;
+        }
+
+        .input-section input:focus {
+            outline: none;
+            box-shadow: 0 0 10px #00ffff;
+        }
+
+        .error {
+            color: #ff0040;
+            text-shadow: 0 0 5px #ff0040;
+            font-size: 0.9em;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button {
+            background: linear-gradient(45deg, #00ffff, #00ff88);
+            border: none;
+            border-radius: 8px;
+            padding: 12px;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 255, 255, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 255, 255, 0.5);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .examples {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .examples button {
+            font-size: 0.9em;
+            padding: 8px;
+        }
+
+        .config-display {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 1.2em;
+            text-align: center;
+            border: 1px solid #00ff88;
+        }
+
+        .stack-visual {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid #00ffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            min-height: 300px;
+            position: relative;
+        }
+
+        .stack-item {
+            background: linear-gradient(45deg, #00ffff, #00ff88);
+            color: #000;
+            padding: 10px;
+            margin: 2px 0;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+            animation: slideIn 0.5s ease-out;
+            box-shadow: 0 2px 10px rgba(0, 255, 255, 0.3);
+        }
+
+        .stack-item.top {
+            box-shadow: 0 0 15px #00ffff, 0 0 30px #00ffff;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .stack-item.pop {
+            animation: popOut 0.5s ease-out forwards;
+        }
+
+        @keyframes popOut {
+            to { transform: scale(0.8); opacity: 0; }
+        }
+
+        .states {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .state {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00ffff;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            transition: all 0.5s;
+        }
+
+        .state.active {
+            background: rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 20px #00ffff;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 20px #00ffff; }
+            50% { box-shadow: 0 0 30px #00ffff, 0 0 40px #00ffff; }
+            100% { box-shadow: 0 0 20px #00ffff; }
+        }
+
+        .log {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid #00ff88;
+            overflow-y: auto;
+            font-size: 0.9em;
+        }
+
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+        }
+
+        .input-highlight {
+            position: relative;
+        }
+
+        .input-string {
+            font-size: 1.5em;
+            letter-spacing: 5px;
+            margin-bottom: 10px;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -10px;
+            left: 0;
+            color: #ff0040;
+            font-size: 2em;
+            transition: left 0.5s;
+            text-shadow: 0 0 10px #ff0040;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .speed-control label {
+            color: #00ff88;
+        }
+
+        .speed-control input {
+            width: 100%;
+        }
+
+        .step-counter {
+            text-align: center;
+            font-size: 1.2em;
+            color: #00ff88;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>PDA Stack Simulator</h1>
+        <p>Balanced Parentheses Checker – TOC Visualization Lab</p>
+    </div>
+    <div class="container">
+        <div class="panel left-panel">
+            <div class="input-section">
+                <label for="input">Input String (only ( and )):</label>
+                <input type="text" id="input" placeholder="Enter parentheses..." maxlength="50">
+                <div id="error" class="error"></div>
+            </div>
+            <div class="controls">
+                <button id="run">Run</button>
+                <button id="step">Step</button>
+                <button id="pause">Pause</button>
+                <button id="reset">Reset</button>
+            </div>
+            <div class="examples">
+                <label>Examples:</label>
+                <button class="example" data-input="(()())">(()())</button>
+                <button class="example" data-input="((()))">((()))</button>
+                <button class="example" data-input="(()">(()</button>
+                <button class="example" data-input="())(">)())(</button>
+            </div>
+            <div class="speed-control">
+                <label for="speed">Speed:</label>
+                <input type="range" id="speed" min="100" max="2000" value="500" step="100">
+            </div>
+            <div class="step-counter" id="step-counter">Steps: 0</div>
+        </div>
+        <div class="panel center-panel">
+            <div class="config-display" id="config-display">
+                (q0, , [Z])
+            </div>
+            <div class="input-highlight">
+                <div class="pointer" id="pointer">^</div>
+                <div class="input-string" id="input-display"></div>
+            </div>
+            <div class="stack-visual" id="stack-visual">
+                <div class="stack-item top">Z</div>
+            </div>
+        </div>
+        <div class="panel right-panel">
+            <div class="states">
+                <div class="state" id="q0">q0 (start)</div>
+                <div class="state" id="q1">q1 (processing)</div>
+                <div class="state" id="qaccept">qaccept</div>
+                <div class="state" id="qreject">qreject</div>
+            </div>
+            <div class="log" id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        class PDASimulator {
+            constructor() {
+                this.stack = ['Z'];
+                this.input = '';
+                this.state = 'q0';
+                this.index = 0;
+                this.isRunning = false;
+                this.isPaused = false;
+                this.speed = 500;
+                this.stepCount = 0;
+                this.logEntries = [];
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.updateDisplay();
+            }
+
+            bindEvents() {
+                document.getElementById('input').addEventListener('input', (e) => this.validateInput(e.target.value));
+                document.getElementById('run').addEventListener('click', () => this.run());
+                document.getElementById('step').addEventListener('click', () => this.step());
+                document.getElementById('pause').addEventListener('click', () => this.pause());
+                document.getElementById('reset').addEventListener('click', () => this.reset());
+                document.querySelectorAll('.example').forEach(btn => {
+                    btn.addEventListener('click', () => this.setExample(btn.dataset.input));
+                });
+                document.getElementById('speed').addEventListener('input', (e) => this.speed = parseInt(e.target.value));
+            }
+
+            validateInput(value) {
+                const validChars = /^[()]*$/;
+                if (!validChars.test(value)) {
+                    document.getElementById('error').textContent = 'Only ( and ) are allowed!';
+                    return false;
+                } else {
+                    document.getElementById('error').textContent = '';
+                    this.input = value;
+                    this.updateInputDisplay();
+                    return true;
+                }
+            }
+
+            setExample(input) {
+                document.getElementById('input').value = input;
+                this.validateInput(input);
+            }
+
+            updateDisplay() {
+                this.updateConfigDisplay();
+                this.updateStackVisual();
+                this.updateStates();
+                this.updateLog();
+                this.updateStepCounter();
+            }
+
+            updateConfigDisplay() {
+                const remainingInput = this.input.slice(this.index);
+                const stackStr = '[' + this.stack.join(', ') + ']';
+                document.getElementById('config-display').textContent = `(${this.state}, ${remainingInput}, ${stackStr})`;
+            }
+
+            updateInputDisplay() {
+                document.getElementById('input-display').textContent = this.input;
+                this.updatePointer();
+            }
+
+            updatePointer() {
+                const pointer = document.getElementById('pointer');
+                if (this.index < this.input.length) {
+                    const charWidth = 25; // approximate width per character
+                    pointer.style.left = (this.index * charWidth) + 'px';
+                    pointer.style.display = 'block';
+                } else {
+                    pointer.style.display = 'none';
+                }
+            }
+
+            updateStackVisual() {
+                const stackVisual = document.getElementById('stack-visual');
+                stackVisual.innerHTML = '';
+                this.stack.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'stack-item';
+                    if (index === this.stack.length - 1) div.classList.add('top');
+                    div.textContent = item;
+                    stackVisual.appendChild(div);
+                });
+            }
+
+            updateStates() {
+                document.querySelectorAll('.state').forEach(state => state.classList.remove('active'));
+                document.getElementById(this.state).classList.add('active');
+            }
+
+            updateLog() {
+                const log = document.getElementById('log');
+                log.innerHTML = this.logEntries.map(entry => `<div class="log-entry">${entry}</div>`).join('');
+                log.scrollTop = log.scrollHeight;
+            }
+
+            updateStepCounter() {
+                document.getElementById('step-counter').textContent = `Steps: ${this.stepCount}`;
+            }
+
+            async step() {
+                if (this.index >= this.input.length) {
+                    if (this.stack.length === 1 && this.stack[0] === 'Z') {
+                        this.state = 'qaccept';
+                        this.log('Accepted: Input consumed and stack empty');
+                    } else {
+                        this.state = 'qreject';
+                        this.log('Rejected: Stack not empty or invalid state');
+                    }
+                    this.updateDisplay();
+                    return;
+                }
+
+                const char = this.input[this.index];
+                this.stepCount++;
+
+                if (char === '(') {
+                    this.stack.push('(');
+                    this.log(`Push '(': Stack now [${this.stack.join(', ')}]`);
+                    this.animatePush();
+                } else if (char === ')') {
+                    if (this.stack.length > 1) {
+                        this.stack.pop();
+                        this.log(`Pop ')': Stack now [${this.stack.join(', ')}]`);
+                        this.animatePop();
+                    } else {
+                        this.state = 'qreject';
+                        this.log('Rejected: Stack underflow');
+                        this.updateDisplay();
+                        return;
+                    }
+                }
+
+                this.index++;
+                this.state = 'q1';
+                this.updateDisplay();
+                this.updatePointer();
+            }
+
+            async run() {
+                if (this.isRunning) return;
+                this.isRunning = true;
+                this.isPaused = false;
+                document.getElementById('run').disabled = true;
+                document.getElementById('pause').disabled = false;
+
+                while (this.isRunning && !this.isPaused && this.index <= this.input.length) {
+                    await this.step();
+                    if (this.state === 'qaccept' || this.state === 'qreject') break;
+                    await this.delay(this.speed);
+                }
+
+                this.isRunning = false;
+                document.getElementById('run').disabled = false;
+                document.getElementById('pause').disabled = true;
+            }
+
+            pause() {
+                this.isPaused = !this.isPaused;
+                document.getElementById('pause').textContent = this.isPaused ? 'Resume' : 'Pause';
+            }
+
+            reset() {
+                this.stack = ['Z'];
+                this.input = document.getElementById('input').value;
+                this.state = 'q0';
+                this.index = 0;
+                this.isRunning = false;
+                this.isPaused = false;
+                this.stepCount = 0;
+                this.logEntries = [];
+                document.getElementById('run').disabled = false;
+                document.getElementById('pause').disabled = false;
+                document.getElementById('pause').textContent = 'Pause';
+                this.updateDisplay();
+                this.updateInputDisplay();
+            }
+
+            log(message) {
+                this.logEntries.push(`${this.stepCount}: ${message}`);
+            }
+
+            animatePush() {
+                // Animation handled by CSS
+            }
+
+            animatePop() {
+                const stackItems = document.querySelectorAll('.stack-item');
+                if (stackItems.length > 0) {
+                    const topItem = stackItems[stackItems.length - 1];
+                    topItem.classList.add('pop');
+                    setTimeout(() => topItem.remove(), 500);
+                }
+            }
+
+            delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+
+        new PDASimulator();
+    </script>
+</body>
+</html>
